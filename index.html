@@ -1,0 +1,867 @@
+<title>Steward Agro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Mono:wght@400;500&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout concept: a sticky top bar with a scrolling section nav; every section is its own hash view.
+   Pages are open sheets with ruled rows; cards appear only for forms and results.
+   Field-green palette with one grain-gold accent used for the single primary moment per view. */
+:root{
+  --bg:#F2F6F1; --surface:#FFFFFF; --surface-2:#E6EEE4; --fg:#13241A; --muted:#566A5C; --line:#D0DCCE;
+  --brand:#1B6B47; --on-brand:#FFFFFF; --gold:#E3A918; --on-gold:#1E1604;
+  --good:#1B7F4B; --warn:#8F5E10; --bad:#B3402F; --focus:#1B6B47;
+  --font-display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+  --font-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1812; --surface:#15231A; --surface-2:#1B2D21; --fg:#E6EFE7; --muted:#9DB1A2; --line:#2A4130;
+    --brand:#4FBF86; --on-brand:#07130C; --gold:#F0B82E; --on-gold:#1E1604;
+    --good:#5CC48C; --warn:#E3B04A; --bad:#E58470; --focus:#7BDDAA; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1812; --surface:#15231A; --surface-2:#1B2D21; --fg:#E6EFE7; --muted:#9DB1A2; --line:#2A4130;
+  --brand:#4FBF86; --on-brand:#07130C; --gold:#F0B82E; --on-gold:#1E1604;
+  --good:#5CC48C; --warn:#E3B04A; --bad:#E58470; --focus:#7BDDAA; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55;min-height:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+h1,h2,h3{font-family:var(--font-display);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem);font-weight:700}
+h2{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding-block:10px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);font-family:var(--font-display);font-weight:700;font-size:1.25rem;letter-spacing:-.01em}
+.brand svg{color:var(--brand)}
+.nav{grid-column:1/-1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding-bottom:0}
+.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;padding:10px 12px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.95rem;border-bottom:3px solid transparent;white-space:nowrap}
+.nav a:hover{color:var(--fg)}
+.nav a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--gold)}
+.acct{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+@media (min-width:960px){
+  .top-in{grid-template-columns:auto 1fr auto;padding-block:0}
+  .nav{grid-column:auto;justify-content:center;margin:0}
+  .brand{padding-block:14px}
+}
+
+/* Buttons and fields */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--fg)}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:.9rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;cursor:pointer;font-weight:600}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.legend{font-weight:600;font-size:.9rem}
+.field .hint{font-size:.82rem;color:var(--muted)}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+textarea{min-height:88px;resize:vertical}
+input[type=file]{width:100%;padding:8px;border:1px dashed var(--line);border-radius:8px;background:var(--surface)}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stack{display:flex;flex-direction:column;gap:14px}
+.err{color:var(--bad);font-size:.9rem;min-height:1.2em}
+.ok{color:var(--good)}
+
+.page{padding-block:32px 72px}
+.page-head{display:flex;flex-direction:column;gap:10px;margin-bottom:26px;max-width:62ch}
+.page-head p{color:var(--muted)}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.notice{border-left:4px solid var(--gold);background:var(--surface-2);padding:12px 14px;border-radius:0 8px 8px 0;font-size:.92rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:700;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.pill.good{color:var(--good);border-color:currentColor;background:transparent}
+.pill.bad{color:var(--bad);border-color:currentColor;background:transparent}
+.pill.warn{color:var(--warn);border-color:currentColor;background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:.92rem}
+.chip:hover{border-color:var(--brand)}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.scroller{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.scroller>*{flex:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:10px 18px;font-weight:700;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:.93rem}
+th{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.think{display:inline-flex;gap:10px;align-items:center;color:var(--muted)}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand);margin-right:3px;animation:blink 1.2s infinite both}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.7}*{scroll-behavior:auto!important}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;z-index:40;max-width:calc(100% - 32px)}
+
+/* Home */
+.hero{background:var(--surface-2);border-bottom:1px solid var(--line);overflow:hidden}
+.hero-in{display:grid;gap:28px;padding-block:44px 0;align-items:end}
+.hero-copy{display:flex;flex-direction:column;gap:18px;padding-bottom:20px}
+.hero-copy p.lead{font-size:1.12rem;max-width:52ch}
+.hero-art{width:100%;max-width:560px;justify-self:center;display:block}
+.hero-facts{display:flex;gap:6px 22px;flex-wrap:wrap}
+@media (min-width:860px){.hero-in{grid-template-columns:1.05fr .95fr;padding-block:64px 0}.hero-art{justify-self:end}}
+.rows{border-top:1px solid var(--line)}
+.rowitem{display:grid;gap:6px 24px;padding-block:22px;border-bottom:1px solid var(--line);grid-template-columns:1fr}
+.rowitem .tag{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--brand)}
+.rowitem h3{font-size:1.3rem}
+.rowitem p{color:var(--muted);max-width:60ch}
+@media (min-width:760px){.rowitem{grid-template-columns:190px 1fr auto;align-items:baseline}}
+.who{display:grid;gap:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.who>div{padding:22px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.who ul{margin:0;padding-left:18px;color:var(--muted);flex:1}
+.band{padding-block:56px}
+.band h2{margin-bottom:22px}
+
+/* Market */
+.picker{display:flex;flex-direction:column;gap:14px;margin-bottom:22px}
+.result-head{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.trend{font-weight:700}
+.trend.up{color:var(--good)}.trend.down{color:var(--bad)}.trend.flat{color:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-family:var(--font-mono);font-size:11px;fill:var(--muted)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .band{fill:var(--brand);opacity:.16}
+.chart .line{fill:none;stroke:var(--brand);stroke-width:2.5}
+.chart .dot{fill:var(--bg);stroke:var(--brand);stroke-width:2}
+.chart .dot.now{fill:var(--gold);stroke:var(--gold)}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+
+/* Inventory */
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-bottom:22px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile.main{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.tile .label{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.8;font-weight:700}
+.tile .val{font-family:var(--font-mono);font-size:1.45rem;font-weight:500;overflow-wrap:anywhere}
+.neg{color:var(--bad)}
+
+/* Assistant */
+.chatbox{display:flex;flex-direction:column;gap:12px}
+.msgs{display:flex;flex-direction:column;gap:12px;min-height:180px}
+.bubble{max-width:min(100%,640px);padding:12px 14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.user{align-self:flex-end;background:var(--brand);color:var(--on-brand);border-bottom-right-radius:3px}
+.bubble.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:3px}
+.pros{align-self:flex-start;display:flex;flex-direction:column;gap:10px;width:min(100%,640px)}
+.pro{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.composer{display:flex;gap:10px;align-items:flex-end}
+.composer textarea{min-height:48px;max-height:160px}
+
+/* Doctor */
+.drop{display:flex;flex-direction:column;gap:12px}
+.preview{max-width:100%;max-height:340px;border-radius:10px;border:1px solid var(--line);object-fit:contain;background:var(--surface-2)}
+.dx{display:flex;flex-direction:column;gap:18px}
+.dx h3{margin-bottom:6px}
+.dx ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.finding{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
+
+/* Account */
+.rolecards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.rolecards label{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.rolecards input{position:absolute;opacity:0;pointer-events:none}
+.rolecards label:has(input:checked){border-color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand)}
+.rolecards label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.rolecards b{font-family:var(--font-display)}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.85rem}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;overflow-wrap:anywhere}
+.narrow{max-width:560px}
+
+footer.foot{border-top:1px solid var(--line);padding-block:28px 40px;color:var(--muted);font-size:.88rem}
+</style>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#home" aria-label="Steward Agro home">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 27V14"/><path d="M15 15c0-5.5-4-9-10-9 0 5.5 3.6 9 10 9Z"/><path d="M15 18c0-4.5 3.2-8 10-8 0 5-3.4 8-10 8Z"/></svg>
+      Steward Agro
+    </a>
+    <div class="acct" id="acct"></div>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+  </div>
+</header>
+<main id="view" tabindex="-1"></main>
+<footer class="foot"><div class="wrap">Steward Agro. Prices, weather outlooks and crop diagnoses on this site are AI-generated estimates, not live quotes or lab results. For decisions that cost real money, confirm with a local professional.</div></footer>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+/* ---------- storage (this device only) ---------- */
+var mem={};
+var store={
+  get:function(k,d){try{var v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return (k in mem)?mem[k]:d},
+  set:function(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del:function(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
+};
+
+/* ---------- catalogue ---------- */
+var REGIONS=['Africa','Asia','Europe','North America','South America','Oceania'];
+var CATALOG=[];
+function mk(group,cat,unit,list){list.forEach(function(r){CATALOG.push({id:r[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),name:r[0],group:group,cat:cat,unit:unit,v:r[1],kw:r[2]||[]})})}
+mk('food','Fruits','kg',[
+ ['Mango',['Tommy Atkins','Kent','Apple mango','Keitt','Ngowe']],['Banana',['Cavendish','Apple banana','Plantain (cooking)','Red banana'],['matoke','ndizi']],
+ ['Avocado',['Hass','Fuerte','Pinkerton','Reed']],['Pineapple',['MD2','Smooth Cayenne','Queen']],['Orange',['Valencia','Navel','Blood orange'],['citrus']],
+ ['Passion fruit',['Purple','Yellow','Hybrid']],['Apple',['Fuji','Gala','Granny Smith','Golden Delicious']],['Watermelon',['Sugar Baby','Crimson Sweet','Charleston Gray'],['melon']],
+ ['Papaya',['Solo','Red Lady','Tainung'],['pawpaw']],['Grapes',['Thompson Seedless','Crimson Seedless','Red Globe']]]);
+mk('food','Vegetables','kg',[
+ ['Tomato',['Roma','Cherry','Beefsteak','Moneymaker','Anna F1']],['Onion',['Red Creole','Texas Grano','White onion','Spring onion']],
+ ['Cabbage',['Gloria F1','Copenhagen Market','Red cabbage','Savoy']],['Kale',['Sukuma wiki (collards)','Curly kale','Lacinato'],['sukuma','collard']],
+ ['Carrot',['Nantes','Chantenay','Kuroda','Imperator']],['Capsicum',['California Wonder','Red','Yellow','Green'],['pepper','bell pepper']],
+ ['Spinach',['Savoy','Flat-leaf','Baby spinach']],['Cucumber',['Slicer','Pickling','Seedless (English)']],['French beans',['Fine','Extra fine','Bobby'],['green beans']],
+ ['Broccoli',['Calabrese','Sprouting']]]);
+mk('food','Cereals & grains','kg',[
+ ['Maize',['Yellow dent','White dent','Sweet corn','Flint'],['corn']],['Rice',['Basmati','Jasmine','Pishori','Arborio']],['Wheat',['Hard red','Soft white','Durum']],
+ ['Sorghum',['White','Red','Sweet sorghum']],['Millet',['Pearl millet','Finger millet']],['Barley',['Malting barley','Feed barley']]]);
+mk('food','Legumes & pulses','kg',[
+ ['Beans',['Rosecoco','Red kidney','Black','Navy']],['Soybean',['Yellow','Black','Edamame'],['soya']],['Chickpea',['Kabuli','Desi'],['garbanzo']],
+ ['Lentil',['Green','Red','Brown']],['Green gram',['Mung bean','Golden gram'],['ndengu','mung']],['Cowpea',['Black-eyed','Red','Brown'],['black eyed peas']]]);
+mk('food','Roots & tubers','kg',[
+ ['Potato',['Shangi','Desiree','Russet','Robijn','Kenya Mpya'],['irish potato']],['Cassava',['Sweet','Bitter'],['manioc']],
+ ['Sweet potato',['Orange-fleshed','White-fleshed','Purple']],['Yam',['White yam','Water yam']],['Arrowroot',['Nduma']]]);
+mk('cash','Beverage crops','kg',[
+ ['Coffee',['Arabica SL28','Arabica SL34','Ruiru 11','Batian','Robusta']],['Tea',['Black CTC','Orthodox','Green tea','Purple tea']],['Cocoa',['Forastero','Criollo','Trinitario'],['cacao']]]);
+mk('cash','Cut flowers','stem',[
+ ['Rose',['Standard (large head)','Spray rose','Sweetheart'],['roses','flower']],['Carnation',['Standard','Spray'],['flower']],['Lily',['Oriental','Asiatic'],['flower']],
+ ['Alstroemeria',['Standard'],['flower']],['Gypsophila',['Million Stars','Overtime'],['flower','baby breath']],['Chrysanthemum',['Santini','Disbud','Spray'],['flower']]]);
+mk('cash','Fibre & industrial','kg',[
+ ['Cotton',['Upland','Pima (extra-long staple)']],['Sisal',['Long fibre','Tow']],['Tobacco',['Virginia flue-cured','Burley']],
+ ['Pyrethrum',['Dried flowers']],['Natural rubber',['RSS grades','Latex concentrate']]]);
+mk('cash','Oils & sugar','kg',[
+ ['Palm oil',['Crude palm oil','Fresh fruit bunches'],['oil palm']],['Sunflower',['Hybrid','Open-pollinated'],['sunflower seed']],['Sesame',['White','Black'],['simsim']]]);
+mk('cash','Oils & sugar','tonne',[['Sugarcane',['Plantation cane','Outgrower cane']]]);
+mk('cash','Nuts & spices','kg',[
+ ['Macadamia',['Beaumont','Integrifolia types','Hybrid tetraphylla']],['Cashew',['Raw in-shell','Kernels (W320)']],['Groundnut',['Runner','Spanish','Virginia'],['peanut']],
+ ['Vanilla',['Planifolia (Bourbon)','Tahitian']],['Black pepper',['Malabar','Sarawak']],['Turmeric',['Alleppey','Madras']],['Ginger',['Fresh','Dried']]]);
+var CATS={food:['Fruits','Vegetables','Cereals & grains','Legumes & pulses','Roots & tubers'],cash:['Beverage crops','Cut flowers','Fibre & industrial','Oils & sugar','Nuts & spices']};
+function prod(id){return CATALOG.filter(function(p){return p.id===id})[0]}
+
+var SPECIALTIES=[['agronomist','Agronomist'],['plant-pathologist','Plant pathologist'],['entomologist','Entomologist (pests)'],['soil-scientist','Soil scientist'],['veterinarian','Veterinarian'],['irrigation-engineer','Irrigation engineer'],['agribusiness-advisor','Agribusiness advisor']];
+function specLabel(id){var s=SPECIALTIES.filter(function(x){return x[0]===id})[0];return s?s[1]:id}
+var FARMING=['Crop farming','Horticulture (vegetables and fruit)','Cut flowers','Coffee or tea','Dairy','Livestock','Poultry','Mixed farming','Aquaculture','Beekeeping','Agroforestry','Other'];
+var COUNTRIES='Kenya,Uganda,Tanzania,Rwanda,Ethiopia,Nigeria,Ghana,Senegal,Cote d\'Ivoire,Cameroon,South Africa,Zambia,Zimbabwe,Malawi,Mozambique,Egypt,Morocco,Tunisia,India,Pakistan,Bangladesh,Sri Lanka,Nepal,China,Vietnam,Thailand,Indonesia,Philippines,Malaysia,Japan,United Arab Emirates,Saudi Arabia,Turkey,United Kingdom,Ireland,France,Germany,Netherlands,Spain,Italy,Poland,Ukraine,United States,Canada,Mexico,Colombia,Peru,Ecuador,Brazil,Argentina,Chile,Australia,New Zealand'.split(',');
+
+/* ---------- state ---------- */
+var S={user:null,prefillRole:null,
+  market:{group:'food',cat:'Fruits',sel:'mango',res:{},err:''},
+  shop:{q:'',cat:'all',ai:{}},
+  weather:{loc:'',res:null},
+  doctor:{blob:null,url:'',res:null},
+  chat:[],ctl:{}};
+
+function users(){return store.get('sa_users',[])}
+function saveUsers(u){store.set('sa_users',u)}
+function loadSession(){var e=store.get('sa_session',null);S.user=users().filter(function(u){return u.email===e})[0]||null}
+function isFarmer(){return S.user&&S.user.role==='farmer'}
+function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(function(){t.hidden=true},3200)}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+/* ---------- AI helper ---------- */
+var sampleP=null;
+function getSample(){
+  if(!sampleP){sampleP=(window.claude&&window.claude.use?Promise.resolve(window.claude.use('sample')):Promise.resolve(null)).then(function(s){return s||null},function(){return null})}
+  return sampleP;
+}
+function aiMsg(e){
+  var c=e&&e.code;
+  if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed')return 'AI features need your permission to use Claude. Allow it when asked, or reload the page and try again.';
+  if(c==='rate_limited')return 'Too many AI requests right now. Wait a minute, then try again.';
+  if(c==='invalid_json')return 'The AI reply came back in an unexpected shape. Try again.';
+  if(c==='image_rejected')return 'That photo could not be used. Pick a clear JPEG, PNG or WebP under 20 MB.';
+  if(c==='images_unavailable')return 'Photo analysis is not available in this view.';
+  if(c==='refused')return 'The AI declined this request. Change what you asked and try again.';
+  return 'The AI service did not respond. Try again in a moment.';
+}
+function thinking(key,label){return '<span class="think"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>'+esc(label||'Thinking')+'</span> <button class="link" type="button" data-stop="'+esc(key)+'">Stop</button></span>'}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-stop]');if(b&&S.ctl[b.getAttribute('data-stop')])S.ctl[b.getAttribute('data-stop')].abort()});
+async function ask(key,input,opts){
+  var sample=await getSample();
+  if(!sample)throw {code:'not_granted'};
+  if(S.ctl[key])S.ctl[key].abort();
+  var ctl=new AbortController();S.ctl[key]=ctl;
+  var o=Object.assign({signal:ctl.signal},opts||{});
+  try{return await (o.json===false?sample(input,o):sample.json(input,o))}
+  finally{if(S.ctl[key]===ctl)delete S.ctl[key]}
+}
+
+/* ---------- format ---------- */
+function num(n){var v=Number(n);return isFinite(v)?v:null}
+function usd(n){var v=num(n);if(v==null)return 'n/a';return '$'+(v>=100?v.toLocaleString('en',{maximumFractionDigits:0}):v.toFixed(2))}
+function mon(ym){var p=String(ym).split('-');var d=new Date(Number(p[0]),Number(p[1])-1,1);return isNaN(d)?String(ym):d.toLocaleString('en',{month:'short'})}
+function money(n,cur){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:cur||'USD',maximumFractionDigits:2}).format(n)}catch(e){return (cur||'')+' '+Number(n).toFixed(2)}}
+function title(s){s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1)}
+
+/* ---------- shell ---------- */
+var VIEWS={};
+function navItems(){
+  var items=[['home','Home'],['market','Market prices']];
+  if(isFarmer())items.push(['inventory','Inventory'],['weather','Weather']);
+  else if(S.user)items.push(['shop','Shop'],['inventory','Inventory']);
+  else items.push(['shop','Shop']);
+  items.push(['doctor','Crop doctor'],['assistant','Assistant']);
+  return items;
+}
+function drawShell(){
+  var cur=(location.hash||'#home').slice(1);
+  $('#nav').innerHTML=navItems().map(function(i){return '<a href="#'+i[0]+'"'+(cur===i[0]?' aria-current="page"':'')+'>'+i[1]+'</a>'}).join('');
+  var u=S.user;
+  $('#acct').innerHTML=u?'<a class="acct" href="#account" style="text-decoration:none;color:inherit" aria-label="My account"><span class="avatar">'+esc((u.name||'?').charAt(0).toUpperCase())+'</span><span class="small" style="font-weight:600">'+esc((u.name||'').split(' ')[0])+'</span></a>':'<a class="btn primary small" href="#account">Sign in</a>';
+}
+function go(name){if(location.hash==='#'+name)route();else location.hash='#'+name}
+function route(){
+  var name=(location.hash||'#home').slice(1);
+  if(!VIEWS[name])name='home';
+  drawShell();
+  var el=$('#view');el.innerHTML='';
+  VIEWS[name](el);
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+function gate(el,titleTxt,text,btns){
+  el.innerHTML='<div class="wrap page"><div class="sheet narrow stack"><h2>'+esc(titleTxt)+'</h2><p class="muted">'+esc(text)+'</p><div class="row">'+btns+'</div></div></div>';
+}
+
+/* ---------- HOME ---------- */
+function heroArt(){
+  var rows='';for(var i=0;i<11;i++){var x0=-40+i*58,x1=150+i*28;rows+='<path d="M'+x0+' 360 L'+x1+' 238" class="ln"/>'}
+  return '<svg class="hero-art" viewBox="0 0 480 360" role="img" aria-label="Terraced green fields under a gold sun"><style>.ln{stroke:var(--surface-2);stroke-width:3;fill:none;opacity:.75}</style>'
+   +'<circle cx="352" cy="92" r="46" fill="var(--gold)"/>'
+   +'<path d="M0 250C70 205 140 195 220 215C300 235 400 190 480 170V360H0Z" fill="var(--brand)" opacity=".28"/>'
+   +'<path d="M0 285C90 240 170 235 250 250C340 268 420 238 480 220V360H0Z" fill="var(--brand)" opacity=".55"/>'
+   +'<path d="M0 318C80 270 190 252 290 266C380 278 440 262 480 252V360H0Z" fill="var(--brand)"/>'
+   +'<g clip-path="url(#fg)"><path d="M0 360V318C80 270 190 252 290 266C380 278 440 262 480 252V360Z" fill="none"/>'+rows+'</g>'
+   +'<defs><clipPath id="fg"><path d="M0 318C80 270 190 252 290 266C380 278 440 262 480 252V360H0Z"/></clipPath></defs></svg>';
+}
+VIEWS.home=function(el){
+  var u=S.user,cta;
+  if(!u)cta='<a class="btn gold" href="#account" data-role="farmer">Create a free account</a><a class="btn" href="#market">See market prices</a>';
+  else if(u.role==='farmer')cta='<a class="btn gold" href="#inventory">Open my inventory</a><a class="btn" href="#weather">Weather outlook</a>';
+  else if(u.role==='customer')cta='<a class="btn gold" href="#shop">Search the shop</a><a class="btn" href="#market">See market prices</a>';
+  else cta='<a class="btn gold" href="#account">View my profile</a><a class="btn" href="#assistant">Open the assistant</a>';
+  el.innerHTML=
+  '<section class="hero"><div class="wrap hero-in"><div class="hero-copy">'
+  +'<span class="eyebrow">Welcome to Steward Agro</span>'
+  +'<h1>Farm with clearer numbers, earlier warnings and better prices.</h1>'
+  +'<p class="lead">Steward Agro puts your stock, your market, your weather and a crop doctor in one place, so each decision on the farm starts from something you can check.</p>'
+  +'<div class="row">'+cta+'</div>'
+  +'<div class="hero-facts mono small muted"><span>'+CATALOG.length+' crops</span><span>6 regions</span><span>Food and cash crops</span></div>'
+  +'</div>'+heroArt()+'</div></section>'
+  +'<section class="wrap band"><span class="eyebrow">What you get</span><h2>Everything a working farm asks for in a day</h2><div class="rows" style="margin-top:22px">'
+  +[
+   ['Market prices','Know what your crop sells for','See indicative prices in six regions for food crops and cash crops, plus an AI outlook for the next six months so you can choose when to sell.','market'],
+   ['Inventory','Your books, kept for you','Record what you harvested, bought and sold. Your store levels and cash balance update from those records.','inventory'],
+   ['Weather outlook','Plan around the season','Farmers type a location or use their account location and see the likely conditions and what to do about them. The source of every outlook is stated.','weather'],
+   ['Crop doctor','Photograph it, get a diagnosis','Upload a picture of a sick leaf, fruit or stem. The AI lists likely causes, treatment options and ways to stop it spreading.','doctor'],
+   ['Assistant','Ask anything about farming','Chat about crops, soil, livestock and selling. When a problem needs someone on site, it points you to a registered professional near you.','assistant'],
+   ['Shop','Find the variety you want','Customers search any crop and see its varieties side by side, with price estimates one tap away.','shop']
+  ].map(function(r){return '<div class="rowitem"><span class="tag">'+r[0]+'</span><div><h3>'+r[1]+'</h3><p>'+r[2]+'</p></div><a href="#'+r[3]+'">Open</a></div>'}).join('')
+  +'</div></section>'
+  +'<section class="wrap band" style="padding-top:0"><span class="eyebrow">Who it is for</span><h2>One account type for each way you work in agriculture</h2><div class="who" style="margin-top:22px">'
+  +'<div><h3>Farmers</h3><ul><li>Inventory and cash balance</li><li>Weather outlook for your location</li><li>Crop doctor and assistant</li></ul><button class="btn small" data-role="farmer" type="button">Register as a farmer</button></div>'
+  +'<div style="border-left:1px solid var(--line)"><h3>Customers</h3><ul><li>Search crops and compare varieties</li><li>Price estimates by region</li><li>Records of what you buy</li></ul><button class="btn small" data-role="customer" type="button">Register as a customer</button></div>'
+  +'<div style="border-left:1px solid var(--line)"><h3>Professionals</h3><ul><li>Agronomists, vets, soil and pest experts</li><li>Listed to farmers who need help nearby</li><li>Certificate on file</li></ul><button class="btn small" data-role="professional" type="button">Register as a professional</button></div>'
+  +'</div></section>';
+  $$('[data-role]',el).forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();S.prefillRole=b.getAttribute('data-role');go('account')})});
+};
+
+/* ---------- MARKET ---------- */
+function marketPrompt(p){
+  var d=new Date().toISOString().slice(0,10);
+  return 'You are an agricultural commodities analyst. Today is '+d+'. Give indicative wholesale price estimates in US dollars per '+p.unit+' for "'+p.name+'" ('+p.cat+') from your general knowledge. These are estimates, not live quotes.\n'
+  +'Reply with only one JSON object in exactly this shape:\n'
+  +'{"now_mid":number,"markets":[{"continent":"Africa","market":"main reference market or exchange","low":number,"high":number,"trend":"up"|"flat"|"down"}],"forecast":[{"month":"YYYY-MM","low":number,"mid":number,"high":number}],"drivers":["short reason"],"confidence":"low"|"medium"|"high","note":"one sentence on the biggest uncertainty"}\n'
+  +'markets must have one entry for each of: Africa, Asia, Europe, North America, South America, Oceania. If the product is not widely traded in a region, set low and high to null, trend to "flat" and market to "Not widely traded".\n'
+  +'forecast must have 6 entries, one for each of the next 6 calendar months after today, as the global reference price. now_mid is the current global reference price. drivers has at most 3 entries. Use plain numbers with no currency symbols.';
+}
+function chartSVG(now,fc){
+  var pts=[{l:'Now',lo:now,mid:now,hi:now}].concat(fc.map(function(f){return {l:mon(f.month),lo:f.low,mid:f.mid,hi:f.high}}));
+  var W=420,H=230,L=46,R=14,T=14,B=30;
+  var lo=Math.min.apply(null,pts.map(function(p){return p.lo})),hi=Math.max.apply(null,pts.map(function(p){return p.hi}));
+  var pad=(hi-lo)*0.18||hi*0.1||1,y0=Math.max(0,lo-pad),y1=hi+pad;
+  function X(i){return L+(W-L-R)*i/(pts.length-1)}
+  function Y(v){return T+(H-T-B)*(1-(v-y0)/(y1-y0))}
+  var g='',k;
+  for(k=0;k<=4;k++){var v=y0+(y1-y0)*k/4;g+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+(v>=100?Math.round(v):v.toFixed(2))+'</text>'}
+  var up=pts.map(function(p,i){return X(i).toFixed(1)+','+Y(p.hi).toFixed(1)}).join(' ');
+  var dn=pts.map(function(p,i){return X(i).toFixed(1)+','+Y(p.lo).toFixed(1)}).reverse().join(' ');
+  var line=pts.map(function(p,i){return X(i).toFixed(1)+','+Y(p.mid).toFixed(1)}).join(' ');
+  var dots=pts.map(function(p,i){return '<circle class="dot'+(i===0?' now':'')+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.mid).toFixed(1)+'" r="4"/><text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(p.l)+'</text>'}).join('');
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Six month price outlook">'+g+'<polygon class="band" points="'+up+' '+dn+'"/><polyline class="line" points="'+line+'"/>'+dots+'</svg>';
+}
+function marketResult(p,r){
+  var rows=REGIONS.map(function(reg){
+    var m=(r.markets||[]).filter(function(x){return x&&x.continent===reg})[0]||{};
+    var lo=num(m.low),hi=num(m.high),t=m.trend==='up'||m.trend==='down'?m.trend:'flat';
+    var tl={up:'▲ Rising',down:'▼ Falling',flat:'■ Steady'}[t];
+    return '<tr><td><b>'+esc(reg)+'</b></td><td>'+esc(m.market||'n/a')+'</td><td class="num mono">'+(lo==null||hi==null?'n/a':usd(lo)+' – '+usd(hi))+'</td><td><span class="trend '+t+'">'+tl+'</span></td></tr>';
+  }).join('');
+  var fc=(r.forecast||[]).map(function(f){return {month:f.month,low:num(f.low),mid:num(f.mid),high:num(f.high)}}).filter(function(f){return f.low!=null&&f.mid!=null&&f.high!=null});
+  var now=num(r.now_mid);
+  var chart=(fc.length>=2&&now!=null)?chartSVG(now,fc):'<p class="muted">No forecast came back for this crop.</p>';
+  var conf={low:'warn',medium:'',high:'good'}[r.confidence]||'';
+  var last=fc.length?fc[fc.length-1]:null;
+  var move=(last&&now)?((last.mid-now)/now*100):null;
+  return '<div class="result-head"><div><h2>'+esc(p.name)+'</h2><span class="muted small">US dollars per '+esc(p.unit)+' · '+esc(p.cat)+'</span></div><div class="row"><span class="pill">AI estimate · not a live quote</span><span class="pill '+conf+'">Confidence: '+esc(r.confidence||'unknown')+'</span></div></div>'
+  +'<div class="table-wrap"><table><thead><tr><th>Region</th><th>Reference market</th><th class="num">Price range</th><th>Trend</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  +'<div class="two" style="margin-top:22px"><div class="sheet"><h3>Six month outlook</h3><p class="muted small" style="margin:4px 0 10px">Global reference price in USD per '+esc(p.unit)+'. The shaded band is the likely range.'+(move!=null?' Expected change by '+esc(mon(last.month))+': <b>'+(move>=0?'+':'')+move.toFixed(1)+'%</b>.':'')+'</p>'+chart+'</div>'
+  +'<div class="sheet stack"><div><h3>What is driving it</h3><ul style="margin:8px 0 0;padding-left:20px">'+((r.drivers||[]).slice(0,3).map(function(d){return '<li>'+esc(d)+'</li>'}).join('')||'<li class="muted">No drivers listed.</li>')+'</ul></div>'
+  +(r.note?'<div class="notice">'+esc(r.note)+'</div>':'')+'<button class="btn small" type="button" id="mRefresh" style="align-self:flex-start">Refresh estimate</button></div></div>';
+}
+VIEWS.market=function(el){
+  var m=S.market;
+  if(CATS[m.group].indexOf(m.cat)<0)m.cat=CATS[m.group][0];
+  var items=CATALOG.filter(function(p){return p.group===m.group&&p.cat===m.cat});
+  if(!prod(m.sel)||prod(m.sel).group!==m.group)m.sel=items[0].id;
+  el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Market prices</span><h1>What does your crop fetch, and where is it heading?</h1><p>Pick a food crop or a cash crop. You get indicative prices in six regions and a six month outlook.</p></div>'
+  +'<div class="picker"><div class="seg" role="group" aria-label="Crop type"><button type="button" data-g="food" aria-pressed="'+(m.group==='food')+'">Food crops</button><button type="button" data-g="cash" aria-pressed="'+(m.group==='cash')+'">Cash crops</button></div>'
+  +'<div class="scroller" role="group" aria-label="Category">'+CATS[m.group].map(function(c){return '<button class="chip" type="button" data-c="'+esc(c)+'" aria-pressed="'+(m.cat===c)+'">'+esc(c)+'</button>'}).join('')+'</div>'
+  +'<div class="chips" role="group" aria-label="Product">'+items.map(function(p){return '<button class="chip" type="button" data-p="'+p.id+'" aria-pressed="'+(m.sel===p.id)+'">'+esc(p.name)+'</button>'}).join('')+'</div></div>'
+  +'<div id="mOut"></div></div>';
+  $$('[data-g]',el).forEach(function(b){b.onclick=function(){m.group=b.getAttribute('data-g');m.cat=CATS[m.group][0];m.sel='';VIEWS.market(el)}});
+  $$('[data-c]',el).forEach(function(b){b.onclick=function(){m.cat=b.getAttribute('data-c');m.sel='';VIEWS.market(el)}});
+  $$('[data-p]',el).forEach(function(b){b.onclick=function(){m.sel=b.getAttribute('data-p');VIEWS.market(el)}});
+  var p=prod(m.sel),out=$('#mOut',el);
+  function show(){
+    if(m.res[p.id]){out.innerHTML=marketResult(p,m.res[p.id]);var rb=$('#mRefresh',out);if(rb)rb.onclick=function(){run(true)}}
+    else out.innerHTML='<div class="sheet stack narrow"><h3>'+esc(p.name)+'</h3><p class="muted">Get indicative prices for six regions and a six month outlook. The AI works from general market knowledge, so treat the numbers as a starting point.</p>'+(m.err?'<p class="err">'+esc(m.err)+'</p>':'')+'<div><button class="btn primary" type="button" id="mRun">Show prices for '+esc(p.name)+'</button></div></div>';
+    var b=$('#mRun',out);if(b)b.onclick=function(){run(false)};
+  }
+  async function run(refresh){
+    m.err='';out.innerHTML='<div class="sheet">'+thinking('market','Estimating '+p.name+' prices')+'</div>';
+    try{
+      var r=await ask('market',marketPrompt(p),{cache:refresh?{gcTime:300000,refresh:true}:true});
+      if(!r||!Array.isArray(r.markets))throw {code:'invalid_json'};
+      m.res[p.id]=r;
+    }catch(e){if(e.code==='cancelled'){m.err=''}else m.err=aiMsg(e)}
+    if(out.isConnected)show();
+  }
+  show();
+};
+
+/* ---------- INVENTORY ---------- */
+function invKey(){return 'sa_inv_'+S.user.email}
+function loadInv(){var d=store.get(invKey(),null);return d&&Array.isArray(d.tx)?d:{currency:'KES',opening:0,tx:[]}}
+function saveInv(d){store.set(invKey(),d)}
+function derive(inv){
+  var stock={},inMoney=0,outMoney=0;
+  inv.tx.forEach(function(t){
+    var k=(t.product||'').toLowerCase()+'|'+t.unit;
+    if(t.type==='harvest'||t.type==='bought'){stock[k]=stock[k]||{name:t.product,unit:t.unit,qty:0};stock[k].qty+=t.qty}
+    if(t.type==='sold'){stock[k]=stock[k]||{name:t.product,unit:t.unit,qty:0};stock[k].qty-=t.qty}
+    if(t.type==='sold')inMoney+=t.amount;
+    if(t.type==='bought'||t.type==='expense')outMoney+=t.amount;
+  });
+  var list=Object.keys(stock).map(function(k){return stock[k]}).filter(function(s){return Math.abs(s.qty)>1e-9}).sort(function(a,b){return a.name.localeCompare(b.name)});
+  return {stock:stock,list:list,inMoney:inMoney,outMoney:outMoney,cash:(Number(inv.opening)||0)+inMoney-outMoney};
+}
+var TYPE_LABEL={harvest:'Harvested',bought:'Bought',sold:'Sold',expense:'Expense'};
+var UNITS=['kg','g','tonne','bag','crate','stem','bunch','piece','litre'];
+function sampleTx(){
+  function d(n){var x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+  var id=Date.now();
+  return [
+   {type:'harvest',product:'Tomato',qty:420,unit:'kg',amount:0,date:d(12),note:'Greenhouse 1'},
+   {type:'bought',product:'Fertilizer (CAN)',qty:6,unit:'bag',amount:9600,date:d(11),note:''},
+   {type:'sold',product:'Tomato',qty:180,unit:'kg',amount:16200,date:d(8),note:'Local market'},
+   {type:'expense',product:'Casual labour',qty:0,unit:'kg',amount:3500,date:d(6),note:'Picking'},
+   {type:'harvest',product:'Kale',qty:90,unit:'kg',amount:0,date:d(4),note:''},
+   {type:'sold',product:'Kale',qty:40,unit:'kg',amount:2000,date:d(2),note:''}
+  ].map(function(t,i){t.id=id+i;t.sample=true;return t});
+}
+VIEWS.inventory=function(el){
+  if(!S.user){gate(el,'Sign in to keep your inventory','Your records, stock levels and cash balance are saved to your account.','<a class="btn primary" href="#account">Sign in or register</a>');return}
+  var inv=loadInv();
+  function draw(){
+    var D=derive(inv),cur=inv.currency;
+    var hasSample=inv.tx.some(function(t){return t.sample});
+    var names=CATALOG.map(function(p){return p.name}).concat(D.list.map(function(s){return s.name}));
+    var seen={};names=names.filter(function(n){var k=n.toLowerCase();if(seen[k])return false;seen[k]=1;return true});
+    el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Inventory</span><h1>What you have, what you spent, what you earned</h1><p>Add a record each time you harvest, buy, sell or pay for something. Stock and cash follow automatically.</p></div>'
+    +'<div class="tiles"><div class="tile main"><span class="label">Cash balance</span><span class="val'+(D.cash<0?'':'')+'">'+esc(money(D.cash,cur))+'</span></div>'
+    +'<div class="tile"><span class="label muted">Money in (sales)</span><span class="val">'+esc(money(D.inMoney,cur))+'</span></div>'
+    +'<div class="tile"><span class="label muted">Money out</span><span class="val">'+esc(money(D.outMoney,cur))+'</span></div>'
+    +'<div class="tile"><span class="label muted">Products in store</span><span class="val">'+D.list.filter(function(s){return s.qty>0}).length+'</span></div></div>'
+    +(hasSample?'<div class="notice row" style="justify-content:space-between;margin-bottom:18px"><span>Sample records are loaded so you can see how this works.</span><button class="btn small" type="button" id="clrSample">Remove sample records</button></div>':'')
+    +'<div class="two" style="align-items:start"><form class="sheet stack" id="txForm" novalidate><h3>Add a record</h3>'
+    +'<div class="field"><label for="txType">Type</label><select id="txType"><option value="harvest">Harvested (adds to store)</option><option value="bought">Bought (adds to store, money out)</option><option value="sold">Sold (removes from store, money in)</option><option value="expense">Expense (money out)</option></select></div>'
+    +'<div class="field"><label for="txProduct" id="txProductL">Product</label><input id="txProduct" type="text" list="prodList" autocomplete="off" placeholder="e.g. Tomato"><datalist id="prodList">'+names.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist></div>'
+    +'<div class="grid2" id="qtyRow"><div class="field"><label for="txQty">Quantity</label><input id="txQty" type="number" inputmode="decimal" min="0" step="any"></div><div class="field"><label for="txUnit">Unit</label><select id="txUnit">'+UNITS.map(function(u){return '<option>'+u+'</option>'}).join('')+'</select></div></div>'
+    +'<div class="field" id="amtRow"><label for="txAmount">Amount ('+esc(cur)+')</label><input id="txAmount" type="number" inputmode="decimal" min="0" step="any"></div>'
+    +'<div class="grid2"><div class="field"><label for="txDate">Date</label><input id="txDate" type="date"><span class="hint">Leave empty for the day you save.</span></div><div class="field"><label for="txNote">Note (optional)</label><input id="txNote" type="text" maxlength="120"></div></div>'
+    +'<p class="err" id="txErr" role="alert"></p><div><button class="btn primary" type="submit">Save record</button></div></form>'
+    +'<div class="stack"><div class="sheet stack"><h3>Money settings</h3><div class="grid2"><div class="field"><label for="curSel">Currency</label><select id="curSel">'+['KES','USD','EUR','GBP','UGX','TZS','RWF','NGN','GHS','ZAR','INR','CNY','BRL','AUD'].map(function(c){return '<option'+(c===cur?' selected':'')+'>'+c+'</option>'}).join('')+'</select></div><div class="field"><label for="openBal">Opening balance</label><input id="openBal" type="number" inputmode="decimal" step="any" value="'+esc(inv.opening||0)+'"></div></div></div>'
+    +'<div class="sheet stack"><h3>In your store</h3>'+(D.list.length?'<div class="table-wrap"><table style="min-width:320px"><thead><tr><th>Product</th><th class="num">Quantity</th></tr></thead><tbody>'+D.list.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td class="num mono'+(s.qty<0?' neg':'')+'">'+esc(+s.qty.toFixed(3))+' '+esc(s.unit)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">Nothing in store yet. Record a harvest or a purchase and it appears here.</p>')+'</div></div></div>'
+    +'<div class="sheet stack" style="margin-top:22px"><div class="row" style="justify-content:space-between"><h3>Records</h3><div class="row"><button class="btn small" type="button" id="expBtn" hidden>Download CSV</button></div></div>'
+    +(inv.tx.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Product</th><th class="num">Qty</th><th class="num">Amount</th><th>Note</th><th></th></tr></thead><tbody>'+inv.tx.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||b.id-a.id}).map(function(t){return '<tr><td class="mono">'+esc(t.date)+'</td><td><span class="pill '+(t.type==='sold'?'good':t.type==='bought'||t.type==='expense'?'warn':'')+'">'+TYPE_LABEL[t.type]+'</span></td><td>'+esc(t.product)+'</td><td class="num mono">'+(t.type==='expense'?'':esc(t.qty)+' '+esc(t.unit))+'</td><td class="num mono">'+(t.type==='harvest'?'':esc(money(t.amount,cur)))+'</td><td>'+esc(t.note)+'</td><td><button class="link small" type="button" data-del="'+t.id+'">Delete</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No records yet.</p><div><button class="btn" type="button" id="loadSample">Load sample records</button></div>')
+    +'</div></div>';
+    bind();
+  }
+  function fit(){
+    var t=$('#txType').value;
+    $('#qtyRow').hidden=t==='expense';$('#amtRow').hidden=t==='harvest';
+    $('#txProductL').textContent=t==='expense'?'What was it for':'Product';
+    $('#txProduct').placeholder=t==='expense'?'e.g. Casual labour':'e.g. Tomato';
+  }
+  function bind(){
+    fit();
+    $('#txType').onchange=fit;
+    $('#curSel').onchange=function(){inv.currency=this.value;saveInv(inv);draw()};
+    $('#openBal').onchange=function(){inv.opening=Number(this.value)||0;saveInv(inv);draw()};
+    var ls=$('#loadSample');if(ls)ls.onclick=function(){inv.tx=inv.tx.concat(sampleTx());saveInv(inv);draw()};
+    var cs=$('#clrSample');if(cs)cs.onclick=function(){inv.tx=inv.tx.filter(function(t){return !t.sample});saveInv(inv);draw()};
+    $$('[data-del]').forEach(function(b){b.onclick=function(){
+      if(b.getAttribute('data-arm')){inv.tx=inv.tx.filter(function(t){return String(t.id)!==b.getAttribute('data-del')});saveInv(inv);draw();return}
+      b.setAttribute('data-arm','1');b.textContent='Confirm?';setTimeout(function(){if(b.isConnected){b.removeAttribute('data-arm');b.textContent='Delete'}},3000)}});
+    $('#txForm').onsubmit=function(e){
+      e.preventDefault();
+      var type=$('#txType').value,product=$('#txProduct').value.trim(),qty=Number($('#txQty').value),unit=$('#txUnit').value,amount=Number($('#txAmount').value),err=$('#txErr');
+      if(!product){err.textContent=type==='expense'?'Say what the expense was for.':'Enter a product name.';return}
+      if(type!=='expense'&&!(qty>0)){err.textContent='Enter a quantity above zero.';return}
+      if(type!=='harvest'&&!(amount>0)){err.textContent='Enter the amount of money.';return}
+      if(type==='sold'){
+        var D=derive(inv),have=(D.stock[product.toLowerCase()+'|'+unit]||{qty:0}).qty;
+        if(qty>have+1e-9){err.textContent='You only have '+(+have.toFixed(3))+' '+unit+' of '+product+' in store. Record a harvest or purchase first.';return}
+      }
+      err.textContent='';
+      inv.tx.push({id:Date.now(),type:type,product:product,qty:type==='expense'?0:qty,unit:unit,amount:type==='harvest'?0:amount,date:$('#txDate').value||todayStr(),note:$('#txNote').value.trim()});
+      saveInv(inv);draw();toast('Record saved');
+    };
+    var eb=$('#expBtn');
+    if(eb){
+      Promise.resolve(window.claude&&window.claude.use?window.claude.use('downloads'):null).then(function(dl){
+        if(!dl||!eb.isConnected||!inv.tx.length)return;eb.hidden=false;
+        eb.onclick=function(){
+          var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
+          var csv='Date,Type,Product,Quantity,Unit,Amount ('+inv.currency+'),Note\n'+inv.tx.map(function(t){return [t.date,TYPE_LABEL[t.type],t.product,t.type==='expense'?'':t.qty,t.type==='expense'?'':t.unit,t.type==='harvest'?'':t.amount,t.note].map(q).join(',')}).join('\n');
+          dl.save({filename:'steward-agro-records.csv',data:csv}).catch(function(err){if(err&&err.code!=='declined')toast('The file could not be saved here.')});
+        };
+      }).catch(function(){});
+    }
+  }
+  draw();
+};
+
+/* ---------- WEATHER ---------- */
+function weatherPrompt(loc){
+  var d=new Date().toISOString().slice(0,10);
+  return 'You are an agricultural meteorologist. Today is '+d+'. The farm location is "'+loc+'". Describe the likely conditions for a farmer there from typical climate patterns for this time of year. You cannot see live forecasts, so this is an estimate.\n'
+  +'Reply with only one JSON object in exactly this shape:\n'
+  +'{"place":"resolved place name","climate":"one sentence on the climate zone","season_now":"one sentence on the season right now","outlook":[{"period":"This week","temp_c":"low to high in Celsius, e.g. 14 to 26","rain":"rainfall expectation in words","summary":"one sentence"},{"period":"Next 2 to 4 weeks",...},{"period":"Next 3 months",...}],"risks":[{"risk":"short name","level":"low"|"medium"|"high","action":"what to do"}],"farm_actions":["short practical action"],"suitable_crops":["crop"],"caution":"one sentence saying this is a climate-pattern estimate and what to check for a live forecast"}\n'
+  +'risks has at most 4 entries, farm_actions at most 5, suitable_crops at most 6.';
+}
+VIEWS.weather=function(el){
+  if(!S.user){gate(el,'Weather outlook is for farmer accounts','Sign in with a farmer account to see the outlook for your location.','<a class="btn primary" href="#account">Sign in or register</a>');return}
+  if(!isFarmer()){gate(el,'Weather outlook is for farmer accounts','You are signed in as a '+S.user.role+'. Register a farmer account to use this section.','<button class="btn primary" type="button" id="toFarmer">Register as a farmer</button>');$('#toFarmer',el).onclick=function(){S.prefillRole='farmer';go('account')};return}
+  var w=S.weather,acctLoc=[S.user.city,S.user.country].filter(Boolean).join(', ');
+  if(!w.loc)w.loc=acctLoc;
+  el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Weather outlook</span><h1>What the season is likely to do on your farm</h1><p>Type a location, or use the one on your account. The outlook below is an AI prediction from climate patterns. For a live forecast, open the Google link.</p></div>'
+  +'<form class="sheet stack narrow" id="wForm"><div class="field"><label for="wLoc">Location</label><input id="wLoc" type="text" value="'+esc(w.loc)+'" placeholder="Town or county, country" autocomplete="off"></div>'
+  +'<div class="row"><button class="btn primary" type="submit">Get the outlook</button>'+(acctLoc?'<button class="btn" type="button" id="wAcct">Use my account location</button>':'')+'</div><p class="err" id="wErr" role="alert"></p></form><div id="wOut" style="margin-top:24px"></div></div>';
+  var out=$('#wOut',el);
+  function show(){
+    var r=w.res;if(!r){out.innerHTML='';return}
+    var rows=(r.outlook||[]).map(function(o){return '<tr><td><b>'+esc(o.period)+'</b></td><td class="mono">'+esc(o.temp_c)+' °C</td><td>'+esc(o.rain)+'</td><td>'+esc(o.summary)+'</td></tr>'}).join('');
+    var lvl={low:'good',medium:'warn',high:'bad'};
+    out.innerHTML='<div class="result-head"><div><h2>'+esc(r.place||w.used)+'</h2><span class="muted small">'+esc(r.climate||'')+'</span></div><div class="row"><span class="pill warn">Source: AI prediction from climate patterns</span><a class="btn small" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent('weather '+(w.used||''))+'">Live forecast on Google</a></div></div>'
+    +'<p style="margin-bottom:14px">'+esc(r.season_now||'')+'</p>'
+    +'<div class="table-wrap"><table style="min-width:560px"><thead><tr><th>Period</th><th>Temperature</th><th>Rain</th><th>What to expect</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +'<div class="two" style="margin-top:22px"><div class="sheet stack"><h3>Risks to watch</h3>'+((r.risks||[]).map(function(k){return '<div><span class="pill '+(lvl[k.level]||'')+'">'+esc(title(k.level))+'</span> <b>'+esc(k.risk)+'</b><br><span class="muted">'+esc(k.action)+'</span></div>'}).join('')||'<p class="muted">No risks listed.</p>')+'</div>'
+    +'<div class="sheet stack"><div><h3>Do this now</h3><ul style="margin:8px 0 0;padding-left:20px">'+((r.farm_actions||[]).map(function(a){return '<li>'+esc(a)+'</li>'}).join(''))+'</ul></div><div><h3>Suited to these conditions</h3><div class="chips" style="margin-top:8px">'+((r.suitable_crops||[]).map(function(c){return '<span class="pill">'+esc(c)+'</span>'}).join(''))+'</div></div></div></div>'
+    +(r.caution?'<div class="notice" style="margin-top:18px">'+esc(r.caution)+'</div>':'');
+  }
+  $('#wForm',el).onsubmit=async function(e){
+    e.preventDefault();var loc=$('#wLoc',el).value.trim(),err=$('#wErr',el);
+    if(loc.length<2){err.textContent='Enter a location.';return}
+    err.textContent='';w.loc=loc;w.used=loc;out.innerHTML='<div class="sheet">'+thinking('weather','Reading the climate for '+loc)+'</div>';
+    try{var r=await ask('weather',weatherPrompt(loc));if(!r||!Array.isArray(r.outlook))throw {code:'invalid_json'};w.res=r}
+    catch(x){w.res=null;if(x.code!=='cancelled'&&el.isConnected)err.textContent=aiMsg(x)}
+    if(out.isConnected)show();
+  };
+  var wa=$('#wAcct',el);if(wa)wa.onclick=function(){$('#wLoc',el).value=acctLoc};
+  show();
+};
+
+/* ---------- AI DOCTOR ---------- */
+function downscale(file){
+  return new Promise(function(res,rej){
+    var img=new Image(),u=URL.createObjectURL(file);
+    img.onload=function(){
+      var max=1280,s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      c.toBlob(function(b){b?res(b):rej({code:'image_rejected'})},'image/jpeg',0.85);
+    };
+    img.onerror=function(){URL.revokeObjectURL(u);rej({code:'image_rejected'})};
+    img.src=u;
+  });
+}
+function doctorPrompt(crop,notes){
+  return 'You are a plant pathologist and agronomist. Look at the attached photo of a crop. '+(crop?'The farmer says the crop is: '+crop+'. ':'')+(notes?'Notes from the farmer: '+notes+'. ':'')+'Work only from what is visible and what was said. If the photo is not a plant, or too unclear to judge, say so in "summary" and set "is_plant_photo" accordingly.\n'
+  +'Reply with only one JSON object in exactly this shape:\n'
+  +'{"is_plant_photo":true|false,"crop":"best guess","summary":"two sentences for the farmer","findings":[{"name":"disease, pest or disorder","kind":"fungal"|"bacterial"|"viral"|"pest"|"nutrient"|"environmental"|"healthy","likelihood":"high"|"medium"|"low","evidence":"what in the photo points to it"}],"treatment":{"now":["immediate step"],"organic":["option"],"chemical":["active ingredient class and how it is used, with a reminder to follow the local label"]},"prevention":["step"],"spread_risk":"low"|"medium"|"high","see_professional":true|false,"professional_type":"agronomist"|"plant-pathologist"|"entomologist"|"soil-scientist"|"veterinarian"|"irrigation-engineer"|"agribusiness-advisor","limits":"one sentence on what a photo cannot confirm"}\n'
+  +'findings has at most 3 entries, ordered by likelihood. Each list has at most 5 entries.';
+}
+function proCards(spec,limit){
+  var u=S.user,all=users().filter(function(x){return x.role==='professional'&&x.specialty===spec});
+  function score(p){var s=0;if(u&&u.country&&p.country&&p.country.toLowerCase()===u.country.toLowerCase())s+=1;if(u&&u.city&&p.city&&p.city.toLowerCase()===u.city.toLowerCase())s+=2;return s}
+  all.sort(function(a,b){return score(b)-score(a)});
+  if(!all.length)return '<div class="pro"><b>No registered '+esc(specLabel(spec).toLowerCase())+' listed yet.</b><span class="muted small">Ask your county or district agricultural extension office, or invite a professional to register on Steward Agro.</span></div>';
+  return all.slice(0,limit||3).map(function(p){var near=score(p)>=3?'Same town':score(p)>=1?'Same country':'Other location';return '<div class="pro"><div class="row" style="justify-content:space-between"><b>'+esc(p.name)+'</b><span class="pill">'+near+'</span></div><span>'+esc(specLabel(p.specialty))+' · '+esc([p.city,p.country].filter(Boolean).join(', '))+'</span><span class="mono small">'+esc(p.email)+'</span><span class="muted small">Certificate on file: '+esc(p.cert&&p.cert.name||'none')+' (not yet verified by Steward Agro)</span></div>'}).join('');
+}
+function dxResult(r){
+  var kind={healthy:'good',fungal:'warn',bacterial:'warn',viral:'bad',pest:'warn',nutrient:'warn',environmental:'warn'};
+  var f=(r.findings||[]).map(function(x){return '<div class="finding"><div class="row"><b>'+esc(x.name)+'</b><span class="pill '+(kind[x.kind]||'')+'">'+esc(title(x.kind))+'</span><span class="pill">'+esc(title(x.likelihood))+' likelihood</span></div><span class="muted">'+esc(x.evidence)+'</span></div>'}).join('');
+  function list(a){return (a&&a.length)?'<ul>'+a.map(function(i){return '<li>'+esc(i)+'</li>'}).join('')+'</ul>':'<p class="muted">None suggested.</p>'}
+  var t=r.treatment||{};
+  return '<div class="dx"><div><h2>'+esc(r.crop||'Crop')+'</h2><p style="margin-top:8px">'+esc(r.summary||'')+'</p><div class="row" style="margin-top:10px"><span class="pill warn">AI analysis · not a lab result</span>'+(r.spread_risk?'<span class="pill">Spread risk: '+esc(r.spread_risk)+'</span>':'')+'</div></div>'
+  +(f?'<div><h3>Most likely causes</h3><div class="stack">'+f+'</div></div>':'')
+  +'<div class="two"><div><h3>Do this now</h3>'+list(t.now)+'<h3 style="margin-top:16px">Organic options</h3>'+list(t.organic)+'</div><div><h3>Chemical options</h3>'+list(t.chemical)+'<h3 style="margin-top:16px">Prevention</h3>'+list(r.prevention)+'</div></div>'
+  +(r.limits?'<div class="notice">'+esc(r.limits)+'</div>':'')
+  +(r.see_professional?'<div><h3>Have it seen in person: '+esc(specLabel(r.professional_type||'agronomist'))+'</h3><div class="stack" style="margin-top:10px">'+proCards(r.professional_type||'agronomist',3)+'</div></div>':'')+'</div>';
+}
+VIEWS.doctor=function(el){
+  var d=S.doctor;
+  el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Crop doctor</span><h1>Show it a sick plant</h1><p>Take or upload a clear photo of the affected leaf, fruit or stem. Get likely causes, treatments and what to do next.</p></div>'
+  +'<form class="sheet drop narrow" id="dForm"><div class="field"><label for="dFile">Photo of the crop</label><input id="dFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="hint">Fill the frame with the problem area and use daylight.</span></div>'
+  +'<div id="dPrev">'+(d.url?'<img class="preview" src="'+d.url+'" alt="Your photo">':'')+'</div>'
+  +'<div class="grid2"><div class="field"><label for="dCrop">Crop (optional)</label><input id="dCrop" type="text" placeholder="e.g. Tomato"></div><div class="field"><label for="dNotes">What have you noticed? (optional)</label><input id="dNotes" type="text" placeholder="e.g. yellow spots after rain"></div></div>'
+  +'<p class="err" id="dErr" role="alert"></p><div><button class="btn primary" type="submit">Diagnose</button></div></form><div id="dOut" style="margin-top:26px"></div></div>';
+  var out=$('#dOut',el);
+  if(d.res)out.innerHTML=dxResult(d.res);
+  $('#dFile',el).onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    if(d.url)URL.revokeObjectURL(d.url);
+    d.blob=f;d.url=URL.createObjectURL(f);d.res=null;out.innerHTML='';
+    $('#dPrev',el).innerHTML='<img class="preview" src="'+d.url+'" alt="Your photo">';
+  };
+  $('#dForm',el).onsubmit=async function(e){
+    e.preventDefault();var err=$('#dErr',el);
+    if(!d.blob){err.textContent='Choose a photo first.';return}
+    err.textContent='';out.innerHTML='<div class="sheet">'+thinking('doctor','Examining the photo')+'</div>';
+    try{
+      var sample=await getSample();
+      if(!sample)throw {code:'not_granted'};
+      var lim=await sample.limits().catch(function(){return null});
+      if(!lim||!lim.images)throw {code:'images_unavailable'};
+      var blob=await downscale(d.blob);
+      var r=await ask('doctor',doctorPrompt($('#dCrop',el).value.trim(),$('#dNotes',el).value.trim()),{images:[blob],cache:false});
+      if(!r||typeof r!=='object')throw {code:'invalid_json'};
+      d.res=r;
+    }catch(x){d.res=null;if(x.code!=='cancelled'&&el.isConnected)err.textContent=aiMsg(x)}
+    if(out.isConnected)out.innerHTML=d.res?dxResult(d.res):'';
+  };
+};
+
+/* ---------- ASSISTANT ---------- */
+function chatRules(){
+  var u=S.user,ctx=u&&u.role==='farmer'?'The user is a farmer in '+[u.city,u.country].filter(Boolean).join(', ')+' doing: '+(u.farming||'farming')+'.':'The user has not shared where they farm.';
+  return 'You are the farming assistant inside Steward Agro, a platform for farmers, customers and agricultural professionals. '+ctx+' Answer in plain, practical English in short paragraphs. Keep answers under 180 words unless asked for more. Never invent prices; point to the Market prices section for those. If you are unsure, say so.\n'
+  +'If the problem needs someone to inspect the farm, animals, soil, crop or water system in person, finish your reply with exactly one last line of the form [[PRO:specialty]] where specialty is one of: agronomist, plant-pathologist, entomologist, soil-scientist, veterinarian, irrigation-engineer, agribusiness-advisor. Otherwise do not output that line.';
+}
+function parseBot(t){
+  var m=t.match(/\[\[PRO:([a-z-]+)\]\]\s*$/);
+  var clean=t.replace(/\s*\[\[PRO:?[a-z-]*\]{0,2}\s*$/,'').replace(/\s*\[\[P?R?O?:?$/,'').trim();
+  return {text:clean,spec:m?m[1]:null};
+}
+VIEWS.assistant=function(el){
+  var sugg=['My tomato leaves are curling and turning yellow. What could it be?','When should I plant maize for the long rains?','How do I store harvested potatoes so they last longer?','My cows are producing less milk this week. What should I check?'];
+  el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Assistant</span><h1>Ask about crops, soil, livestock or selling</h1><p>Answers are general guidance. When something needs eyes on the farm, you will see registered professionals you can contact.</p></div>'
+  +'<div class="chatbox narrow" style="max-width:720px"><div class="msgs" id="msgs" aria-live="polite"></div><div class="chips" id="sugg"></div>'
+  +'<form class="composer" id="cForm"><div class="field" style="flex:1"><label class="sr" for="cIn">Your question</label><textarea id="cIn" rows="1" placeholder="Type your question"></textarea></div><button class="btn primary" type="submit" id="cSend">Send</button></form><p class="err" id="cErr" role="alert"></p></div></div>';
+  var msgs=$('#msgs',el),inp=$('#cIn',el),sendB=$('#cSend',el);
+  function bubble(role,text){var b=document.createElement('div');b.className='bubble '+(role==='user'?'user':'bot');b.textContent=text;msgs.appendChild(b);return b}
+  function pros(spec){var d=document.createElement('div');d.className='pros';d.innerHTML='<b>Suggested: '+esc(specLabel(spec))+'</b>'+proCards(spec,3);msgs.appendChild(d)}
+  S.chat.forEach(function(t){if(t.role==='user')bubble('user',t.content);else{var p=parseBot(t.content);bubble('bot',p.text);if(p.spec)pros(p.spec)}});
+  var sg=$('#sugg',el);
+  if(!S.chat.length){sg.innerHTML=sugg.map(function(s,i){return '<button type="button" class="chip" data-s="'+i+'">'+esc(s)+'</button>'}).join('');$$('[data-s]',sg).forEach(function(b){b.onclick=function(){inp.value=sugg[b.getAttribute('data-s')];inp.focus()}})}
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cForm',el).requestSubmit()}});
+  $('#cForm',el).onsubmit=async function(e){
+    e.preventDefault();var q=inp.value.trim(),err=$('#cErr',el);if(!q)return;
+    err.textContent='';sg.innerHTML='';inp.value='';
+    S.chat.push({role:'user',content:q});bubble('user',q);
+    var bot=bubble('bot','Thinking…');sendB.disabled=true;
+    var turns=[{role:'user',content:chatRules()}].concat(S.chat.slice(-10));
+    // the rules turn and a following user turn are read as one when the history starts with a user turn
+    try{
+      var sample=await getSample();if(!sample)throw {code:'not_granted'};
+      if(S.ctl.chat)S.ctl.chat.abort();var ctl=new AbortController();S.ctl.chat=ctl;
+      var r=await sample(turns,{cache:false,signal:ctl.signal,onText:function(u){bot.textContent=parseBot(u.text).text}});
+      var p=parseBot(r.text);bot.textContent=p.text;S.chat.push({role:'assistant',content:r.text});if(p.spec)pros(p.spec);
+    }catch(x){
+      if(x.text){bot.textContent=parseBot(x.text).text;S.chat.push({role:'assistant',content:x.text})}
+      else{bot.remove();S.chat.pop()}
+      if(x.code!=='cancelled')err.textContent=aiMsg(x);
+    }
+    delete S.ctl.chat;sendB.disabled=false;
+  };
+};
+
+/* ---------- SHOP ---------- */
+function shopMatch(q,cat){
+  q=q.trim().toLowerCase();
+  var res=CATALOG.map(function(p){
+    if(cat!=='all'&&p.cat!==cat)return null;
+    if(!q)return {p:p,s:1,hits:[]};
+    var s=0,hits=[];
+    if(p.name.toLowerCase().indexOf(q)>=0)s=3;
+    p.v.forEach(function(v){if(v.toLowerCase().indexOf(q)>=0){s=Math.max(s,2);hits.push(v)}});
+    p.kw.forEach(function(k){if(k.indexOf(q)>=0||q.indexOf(k)>=0)s=Math.max(s,2)});
+    if(p.cat.toLowerCase().indexOf(q)>=0)s=Math.max(s,1);
+    return s?{p:p,s:s,hits:hits}:null;
+  }).filter(Boolean);
+  res.sort(function(a,b){return b.s-a.s});
+  return res;
+}
+VIEWS.shop=function(el){
+  var sh=S.shop,allCats=CATS.food.concat(CATS.cash);
+  el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Shop</span><h1>Search for what you want to buy</h1><p>Type a crop, a variety or a category. You see every matching crop with its varieties.</p></div>'
+  +'<div class="stack"><div class="field" style="max-width:560px"><label for="sQ">Search</label><input id="sQ" type="search" value="'+esc(sh.q)+'" placeholder="Try tomato, Hass, flowers or basmati" autocomplete="off"></div>'
+  +'<div class="scroller" role="group" aria-label="Category"><button type="button" class="chip" data-sc="all" aria-pressed="'+(sh.cat==='all')+'">All</button>'+allCats.map(function(c){return '<button type="button" class="chip" data-sc="'+esc(c)+'" aria-pressed="'+(sh.cat===c)+'">'+esc(c)+'</button>'}).join('')+'</div>'
+  +'<div id="sOut"></div></div></div>';
+  var out=$('#sOut',el);
+  function show(){
+    var res=shopMatch(sh.q,sh.cat);
+    if(!res.length){
+      var ai=sh.ai[sh.q.trim().toLowerCase()];
+      out.innerHTML='<div class="sheet stack narrow"><h3>No crop in the catalogue matches “'+esc(sh.q)+'”</h3><p class="muted">The AI can suggest varieties of what you typed.</p>'
+        +(ai?'<div class="stack">'+ai.map(function(v){return '<div class="finding"><b>'+esc(v.name)+'</b><span class="muted">'+esc(v.note)+'</span></div>'}).join('')+'<span class="pill warn" style="align-self:flex-start">AI suggestion</span></div>':'')
+        +'<p class="err" id="sErr" role="alert"></p><div><button class="btn primary" id="sAi" type="button">Find varieties with AI</button></div></div>';
+      $('#sAi',out).onclick=async function(){
+        var q=sh.q.trim(),err=$('#sErr',out);out.querySelector('.sheet').insertAdjacentHTML('beforeend','<div id="sTh">'+thinking('shop','Looking up varieties')+'</div>');
+        try{var r=await ask('shop','A buyer searched an agricultural marketplace for "'+q+'". If this is an edible crop, plant product or cash crop, list up to 8 well-known varieties or types of it that a buyer could choose between. Reply with only a JSON array of {"name":string,"note":"one short sentence on what it is good for"}. If it is not an agricultural product, reply with [].');
+          if(!Array.isArray(r))throw {code:'invalid_json'};
+          sh.ai[q.toLowerCase()]=r.filter(function(v){return v&&v.name}).slice(0,8);
+          if(!sh.ai[q.toLowerCase()].length){err.textContent='No varieties found for that search.'}
+        }catch(x){if(x.code!=='cancelled')err.textContent=aiMsg(x)}
+        if(out.isConnected&&sh.q.trim()===q)show();
+      };
+      return;
+    }
+    out.innerHTML='<p class="muted small" style="margin-bottom:10px">'+res.length+' crop'+(res.length===1?'':'s')+' found</p><div class="rows">'+res.map(function(r){var p=r.p;
+      return '<div class="rowitem"><span class="tag">'+esc(p.cat)+'</span><div><h3>'+esc(p.name)+'</h3><div class="chips" style="margin-top:8px">'+p.v.map(function(v){return '<span class="pill'+(r.hits.indexOf(v)>=0?' good':'')+'">'+esc(v)+'</span>'}).join('')+'</div></div><button class="btn small" type="button" data-pp="'+p.id+'">Price estimates</button></div>'}).join('')+'</div>';
+    $$('[data-pp]',out).forEach(function(b){b.onclick=function(){var p=prod(b.getAttribute('data-pp'));S.market.group=p.group;S.market.cat=p.cat;S.market.sel=p.id;go('market')}});
+  }
+  $('#sQ',el).addEventListener('input',function(){sh.q=this.value;show()});
+  $$('[data-sc]',el).forEach(function(b){b.onclick=function(){sh.cat=b.getAttribute('data-sc');$$('[data-sc]',el).forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});show()}});
+  show();
+};
+
+/* ---------- ACCOUNT ---------- */
+async function hashPw(pw,salt){
+  if(!(window.crypto&&crypto.subtle))throw new Error('nocrypto');
+  var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+pw));
+  return Array.prototype.map.call(new Uint8Array(d),function(b){return b.toString(16).padStart(2,'0')}).join('');
+}
+function randSalt(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return b.toString(16).padStart(2,'0')}).join('')}
+function landing(u){return u.role==='farmer'?'inventory':u.role==='customer'?'shop':'account'}
+var SOCIAL_MSG='Google and Facebook sign-in need a live connection to those services, which this version does not have. Please use your email and password.';
+function socialRow(){return '<div class="divider">or continue with</div><div class="row"><button class="btn" type="button" data-social>Continue with Google</button><button class="btn" type="button" data-social>Continue with Facebook</button></div><p class="small muted" id="socialMsg" role="status"></p>'}
+VIEWS.account=function(el){
+  var u=S.user;
+  if(u){
+    var farm=u.role==='farmer',pro=u.role==='professional';
+    el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">My account</span><h1>'+esc(u.name)+'</h1></div><div class="sheet stack narrow"><dl class="dl"><dt>Email</dt><dd>'+esc(u.email)+'</dd><dt>Account type</dt><dd>'+esc(title(u.role))+'</dd>'
+    +(u.country?'<dt>Location</dt><dd>'+esc([u.city,u.country].filter(Boolean).join(', '))+'</dd>':'')
+    +(farm?'<dt>Type of farming</dt><dd>'+esc(u.farming)+'</dd>':'')
+    +(pro?'<dt>Profession</dt><dd>'+esc(specLabel(u.specialty))+'</dd><dt>Certificate</dt><dd>'+esc(u.cert&&u.cert.name||'none')+' <span class="pill warn">Pending review</span></dd>':'')
+    +'</dl><p class="small muted">In this version your account is stored on this device only.</p><div class="row"><button class="btn" type="button" id="so">Sign out</button><button class="btn" type="button" id="del">Delete account</button></div></div></div>';
+    $('#so',el).onclick=function(){store.del('sa_session');S.user=null;S.chat=[];go('home')};
+    $('#del',el).onclick=function(){var b=this;if(b.getAttribute('data-arm')){saveUsers(users().filter(function(x){return x.email!==u.email}));store.del('sa_inv_'+u.email);store.del('sa_session');S.user=null;S.chat=[];go('home');return}b.setAttribute('data-arm','1');b.textContent='Tap again to delete everything';setTimeout(function(){if(b.isConnected){b.removeAttribute('data-arm');b.textContent='Delete account'}},4000)};
+    return;
+  }
+  var mode=S.prefillRole?'register':'login',role=S.prefillRole||'farmer';S.prefillRole=null;
+  function draw(){
+    el.innerHTML='<div class="wrap page"><div class="page-head"><span class="eyebrow">Account</span><h1>'+(mode==='login'?'Welcome back':'Join Steward Agro')+'</h1></div><div class="sheet stack narrow">'
+    +'<div class="seg" role="group" aria-label="Sign in or register" style="align-self:flex-start"><button type="button" data-m="login" aria-pressed="'+(mode==='login')+'">Sign in</button><button type="button" data-m="register" aria-pressed="'+(mode==='register')+'">Register</button></div>'
+    +(mode==='login'?loginForm():regForm())+'</div></div>';
+    $$('[data-m]',el).forEach(function(b){b.onclick=function(){mode=b.getAttribute('data-m');draw()}});
+    $$('[data-social]',el).forEach(function(b){b.onclick=function(){$('#socialMsg',el).textContent=SOCIAL_MSG}});
+    $$('[data-pw]',el).forEach(function(b){b.onclick=function(){var i=$('#'+b.getAttribute('data-pw'),el);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide'}});
+    if(mode==='login')bindLogin();else bindReg();
+  }
+  function pwField(id,label,ac){return '<div class="field"><label for="'+id+'">'+label+'</label><div class="row" style="flex-wrap:nowrap"><input id="'+id+'" type="password" autocomplete="'+ac+'" style="flex:1"><button type="button" class="btn small" data-pw="'+id+'">Show</button></div></div>'}
+  function loginForm(){return '<form id="lForm" class="stack" novalidate><div class="field"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email"></div>'+pwField('lPw','Password','current-password')+'<p class="err" id="lErr" role="alert"></p><div><button class="btn primary" type="submit">Sign in</button></div></form>'+socialRow()}
+  function regForm(){
+    return '<form id="rForm" class="stack" novalidate><fieldset style="border:0;padding:0;margin:0"><legend class="legend" style="margin-bottom:8px">I am registering as</legend><div class="rolecards">'
+    +[['farmer','Farmer','Inventory, weather and crop help'],['customer','Customer','Search and buy crops'],['professional','Professional','Be listed to farmers']].map(function(r){return '<label><input type="radio" name="role" value="'+r[0]+'"'+(role===r[0]?' checked':'')+'><b>'+r[1]+'</b><span class="muted small">'+r[2]+'</span></label>'}).join('')+'</div></fieldset>'
+    +'<div class="field"><label for="rName">Full name</label><input id="rName" type="text" autocomplete="name"></div><div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" autocomplete="email"></div>'
+    +pwField('rPw','Password (at least 8 characters)','new-password')
+    +'<div id="rFarmer" class="stack" '+(role==='farmer'?'':'hidden')+'><div class="grid2"><div class="field"><label for="fCountry">Country</label><input id="fCountry" type="text" list="cList" autocomplete="country-name"></div><div class="field"><label for="fCity">City or town</label><input id="fCity" type="text" autocomplete="address-level2"></div></div><div class="field"><label for="fType">Type of farming</label><select id="fType"><option value="">Choose one</option>'+FARMING.map(function(f){return '<option>'+f+'</option>'}).join('')+'</select></div></div>'
+    +'<div id="rPro" class="stack" '+(role==='professional'?'':'hidden')+'><div class="field"><label for="pSpec">Profession</label><select id="pSpec"><option value="">Choose one</option>'+SPECIALTIES.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>'}).join('')+'</select></div><div class="grid2"><div class="field"><label for="pCountry">Country</label><input id="pCountry" type="text" list="cList"></div><div class="field"><label for="pCity">City or town</label><input id="pCity" type="text"></div></div><div class="field"><label for="pCert">Professional certificate</label><input id="pCert" type="file" accept=".pdf,image/jpeg,image/png,image/webp"><span class="hint">PDF or image, up to 10 MB. Required for professionals.</span></div></div>'
+    +'<datalist id="cList">'+COUNTRIES.map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>'
+    +'<p class="err" id="rErr" role="alert"></p><div><button class="btn primary" type="submit">Create account</button></div></form>'+socialRow();
+  }
+  function bindLogin(){
+    $('#lForm',el).onsubmit=async function(e){
+      e.preventDefault();var em=$('#lEmail',el).value.trim().toLowerCase(),pw=$('#lPw',el).value,err=$('#lErr',el);
+      var usr=users().filter(function(x){return x.email===em})[0];
+      try{
+        if(!usr||(await hashPw(pw,usr.salt))!==usr.hash){err.textContent='That email and password do not match an account on this device.';return}
+      }catch(x){err.textContent='Sign in needs a secure browser context. Open this page in a current browser.';return}
+      store.set('sa_session',em);S.user=usr;toast('Signed in');go(landing(usr));
+    };
+  }
+  function bindReg(){
+    var rf=$('#rForm',el);
+    $$('input[name=role]',rf).forEach(function(r){r.onchange=function(){role=r.value;$('#rFarmer',el).hidden=role!=='farmer';$('#rPro',el).hidden=role!=='professional'}});
+    rf.onsubmit=async function(e){
+      e.preventDefault();var err=$('#rErr',el);
+      var name=$('#rName',el).value.trim(),em=$('#rEmail',el).value.trim().toLowerCase(),pw=$('#rPw',el).value;
+      if(name.length<2){err.textContent='Enter your full name.';return}
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent='Enter a valid email address.';return}
+      if(pw.length<8){err.textContent='Use a password of at least 8 characters.';return}
+      if(users().some(function(x){return x.email===em})){err.textContent='An account with that email already exists on this device. Sign in instead.';return}
+      var rec={name:name,email:em,role:role,created:todayStr()};
+      if(role==='farmer'){
+        rec.country=$('#fCountry',el).value.trim();rec.city=$('#fCity',el).value.trim();rec.farming=$('#fType',el).value;
+        if(!rec.country||!rec.city){err.textContent='Enter your country and city so we can give you local weather and professionals.';return}
+        if(!rec.farming){err.textContent='Choose your type of farming.';return}
+      }
+      if(role==='professional'){
+        rec.specialty=$('#pSpec',el).value;rec.country=$('#pCountry',el).value.trim();rec.city=$('#pCity',el).value.trim();
+        var f=$('#pCert',el).files[0];
+        if(!rec.specialty){err.textContent='Choose your profession.';return}
+        if(!rec.country||!rec.city){err.textContent='Enter your country and city.';return}
+        if(!f){err.textContent='Upload your professional certificate.';return}
+        if(f.size>10*1024*1024){err.textContent='The certificate file is over 10 MB.';return}
+        rec.cert={name:f.name,size:f.size,status:'pending'};
+      }
+      try{rec.salt=randSalt();rec.hash=await hashPw(pw,rec.salt)}catch(x){err.textContent='Registration needs a secure browser context. Open this page in a current browser.';return}
+      var all=users();all.push(rec);saveUsers(all);store.set('sa_session',em);S.user=rec;toast('Account created. Welcome, '+name.split(' ')[0]+'.');go(landing(rec));
+    };
+  }
+  draw();
+};
+
+/* ---------- boot ---------- */
+loadSession();
+route();
+})();
+</script>
